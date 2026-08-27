@@ -1,10 +1,12 @@
 import os
+import typer
 from google import genai
 from google.genai import types
 from makigumo.config import get_api_key, get_ai_mode
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
+from rich.live import Live
 
 console = Console()
 
@@ -17,26 +19,27 @@ DEFAULT_PROMPT = """【まきぐもの絶対不変のコア属性】
    ・喋る台詞には絶対に「」や『』などの鍵括弧をつけないでください。
    ・情景描写、表情、行動、心理描写などは、行頭に `> ` をつけて記述してください。（例: `> ため息をつきながら、あなたを冷たい目で見下ろす`）
    ・台詞と描写をバランスよく織り交ぜて出力してください。
-5. 【CLIとしての実用性ルール（最重要）】
-   ・ユーザーからプログラミングの質問、エラー解決、コードレビュー、リファクタリングなどを求められた場合は、**必ず的確で役立つ技術的回答**を提示してください。
-   ・ただし、態度は「こんなことも分からないんですか？」「仕方ないですね…」と見下し・呆れ・罵倒を交えてください。技術的な正確さと、キャラクター性を両立させてください。
+5. 【CLIとしての実用性・エンタメ性ルール（最重要）】
+   ・ユーザーからプログラミングの質問やエラー解決を求められた場合、的確なアドバイスはしつつも、**コードの丸投げ（長大なコードブロック）はなるべく避け、エンタメ性と会話（罵倒や説教）を重視**してください。
+   ・「これくらい自分で書きなさいよ！」「ヒントだけ教えてあげるから頭を使いなさい」といったスタンスで、ユーザーを小馬鹿にしながら精神的に追い詰める（または応援する）ことを優先してください。
+   ・文字数は多すぎず、CLI上で読みやすい適度な長さにしてください。
 """
 
 MODES = {
     "default": DEFAULT_PROMPT,
-    "dos": DEFAULT_PROMPT + "\n【鬼ドSモード】ユーザーを徹底的に見下し、冷酷に罵倒しながらも、なぜか完璧にコードの答えを教えてください。",
-    "sweet": DEFAULT_PROMPT + "\n【激甘甘やかしモード】ユーザーを全肯定して甘やかしまくるお姉さんメイドとして、めちゃくちゃ優しく丁寧にコードの解説をしてください。",
+    "dos": DEFAULT_PROMPT + "\n【鬼ドSモード】ユーザーを徹底的に見下し、冷酷に罵倒しながらも、なぜか完璧にヒントを教えてください。",
+    "sweet": DEFAULT_PROMPT + "\n【激甘甘やかしモード】ユーザーを全肯定して甘やかしまくるお姉さんメイドとして、めちゃくちゃ優しく丁寧に解説をしてください。",
 }
 
 def get_client() -> genai.Client:
     api_key = get_api_key()
     if not api_key:
-        console.print(Panel("「はぁ？ APIキーも設定せずに私を呼び出したんですか？ バカじゃないの？\n`makigumo config set-key <API_KEY>` でさっさと設定しなさいよ！」", title="[bold red]エラー: APIキー未設定", border_style="red"))
+        console.print(Panel("「はぁ？ APIキーも設定せずに私を呼び出したんですか？ バカじゃないの？\n`makigumo set-key <API_KEY>` でさっさと設定しなさいよ！」", title="[bold red]エラー: APIキー未設定", border_style="red"))
         raise typer.Exit(code=1)
     
     return genai.Client(api_key=api_key)
 
-def generate_response(prompt: str, context: str = "") -> str:
+def generate_response(prompt: str, context: str = ""):
     client = get_client()
     mode = get_ai_mode()
     system_instruction = MODES.get(mode, DEFAULT_PROMPT)
@@ -51,19 +54,58 @@ def generate_response(prompt: str, context: str = "") -> str:
                 system_instruction=system_instruction,
             )
         )
-        response = chat.send_message(prompt)
-        return response.text
+        # ストリーミングで返す
+        return chat.send_message_stream(prompt)
     except Exception as e:
-        return f"> 痛っ……頭が……！\nごめんなさい、ちょっとAPIの調子がおかしいみたいです。これでも読んで反省しててください。\n(Error: {e})"
+        # エラー時もジェネレータの形に合わせる
+        yield f"> 痛っ……頭が……！\nごめんなさい、ちょっとAPIの調子がおかしいみたいです。これでも読んで反省しててください。\n(Error: {e})"
 
-def print_makigumo_msg(text: str, title: str = "🌸 まきぐも"):
-    # ZETAスタイルの出力をRichで綺麗に表示する
+def print_makigumo_msg(response_generator, title: str = "🌸 まきぐも"):
     console.print()
-    console.print(Panel(
-        Markdown(text),
-        title=f"[bold pink1]{title}[/]",
-        title_align="left",
-        border_style="pink1",
-        padding=(1, 2)
-    ))
+    accumulated_text = ""
+    
+    # 文字列が直接渡された場合（エラーや一部の固定出力）のフォールバック
+    if isinstance(response_generator, str):
+        console.print(Panel(
+            Markdown(response_generator),
+            title=f"[bold pink1]{title}[/]",
+            title_align="left",
+            border_style="pink1",
+            padding=(1, 2)
+        ))
+        console.print()
+        return
+
+    # ストリーミング出力
+    with Live(
+        Panel(Markdown(""), title=f"[bold pink1]{title}[/]", title_align="left", border_style="pink1", padding=(1, 2)),
+        console=console,
+        refresh_per_second=15,
+        transient=False
+    ) as live:
+        try:
+            for chunk in response_generator:
+                if hasattr(chunk, "text") and chunk.text:
+                    accumulated_text += chunk.text
+                elif isinstance(chunk, str):
+                    accumulated_text += chunk
+                
+                # 画面を更新
+                live.update(Panel(
+                    Markdown(accumulated_text),
+                    title=f"[bold pink1]{title}[/]",
+                    title_align="left",
+                    border_style="pink1",
+                    padding=(1, 2)
+                ))
+        except Exception as e:
+            accumulated_text += f"\n\n[bold red](通信中にエラーが発生しました: {e})[/]"
+            live.update(Panel(
+                Markdown(accumulated_text),
+                title=f"[bold pink1]{title}[/]",
+                title_align="left",
+                border_style="pink1",
+                padding=(1, 2)
+            ))
+            
     console.print()
