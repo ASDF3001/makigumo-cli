@@ -29,13 +29,17 @@ def custom_exception_handler(exc_type, exc_value, exc_traceback):
 sys.excepthook = custom_exception_handler
 
 @app.command("help")
-def show_help(ctx: typer.Context):
+def show_help(ctx: typer.Context, command_name: str = typer.Argument(None, help="ヘルプを見たいコマンド名")):
     """コマンドのヘルプ（使い方）を表示します"""
     from makigumo.ai import print_makigumo_msg
-    print_makigumo_msg("> 呆れたようにため息をつく\nはぁ……`--help` じゃなくて `help` って打つあたり、本当にポンコツですね。\n仕方ないから今回だけ特別に使い方を教えてあげます。よく読みなさいよ。\n\n[dim]※本来は `makigumo --help` を使ってくださいね！[/dim]")
-    # Typerの標準ヘルプを呼び出して表示
     import subprocess
-    subprocess.run(["makigumo", "--help"])
+    
+    if command_name:
+        print_makigumo_msg(f"> 呆れ顔で\nはぁ、`{command_name}` コマンドの使い方も分からないんですか？ ほら、よく読みなさい。")
+        subprocess.run(["makigumo", command_name, "--help"])
+    else:
+        print_makigumo_msg("> 呆れたようにため息をつく\nはぁ……`--help` じゃなくて `help` って打つあたり、本当にポンコツですね。\n仕方ないから今回だけ特別に全体の使い方を教えてあげます。よく読みなさいよ。\n\n[dim]※本来は `makigumo --help` を使ってくださいね！[/dim]")
+        subprocess.run(["makigumo", "--help"])
 
 if __name__ == "__main__":
     app()

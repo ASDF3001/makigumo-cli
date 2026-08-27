@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: makigumo-cli
-Version: 0.1.1
+Version: 0.1.2
 Summary: 黒い画面から美少女に罵られる実用(?)CLIツール
 Requires-Python: >=3.9
 Description-Content-Type: text/markdown

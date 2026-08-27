@@ -30,9 +30,9 @@ def aegi():
     ]
     print_makigumo_msg(random.choice(voices))
 
-@app.command("excuse")
-def excuse(situation: str = typer.Argument("進捗ゼロ", help="言い訳したい状況")):
-    """言い訳を自動生成します"""
+@app.command("sorry")
+def sorry(situation: str = typer.Argument("進捗ゼロ", help="言い訳したい状況")):
+    """進捗がない時などの言い訳を考えてあげます (旧excuse)"""
     prompt = f"以下の状況に対する上司への完璧な言い訳を生成してください。\n状況: {situation}"
     response = generate_response(prompt)
     print_makigumo_msg(response)

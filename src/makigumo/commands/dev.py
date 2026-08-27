@@ -8,7 +8,7 @@ console = Console()
 
 @app.command("run", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def run(ctx: typer.Context, command: str = typer.Argument(..., help="実行するコマンド (例: python script.py)")):
-    """コマンドを実行し、エラーが出たらAIに食わせます"""
+    """コマンドを実行し、エラー(stderr)が出たらAIが自動デバッグします"""
     full_cmd = [command] + ctx.args
     console.print(f"[dim]> 実行中: {' '.join(full_cmd)}[/dim]")
     
@@ -36,9 +36,9 @@ def explain(command: str = typer.Argument(..., help="解説してほしいコマ
     response = generate_response(prompt)
     print_makigumo_msg(response)
 
-@app.command("rubberduck")
-def rubberduck():
-    """ラバーダック・デバッグ（対話モード）"""
+@app.command("debug-chat")
+def debug_chat():
+    """対話しながらデバッグの手伝いをしてあげます (旧rubberduck)"""
     print_makigumo_msg("> 腕を組んで、ジト目であなたを見る\nはぁ……またバグですか？ 仕方ないですね、話くらいは聞いてあげますから、状況を説明しなさい。")
     
     while True:

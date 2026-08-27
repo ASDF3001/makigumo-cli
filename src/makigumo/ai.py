@@ -45,18 +45,25 @@ def generate_response(prompt: str, context: str = "") -> str:
         prompt = f"【コンテキスト・エラー情報】\n{context}\n\n【ユーザーの入力】\n{prompt}"
 
     try:
-        response = client.models.generate_content(
+        chat = client.chats.create(
             model='gemini-3.6-flash',
-            contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
             )
         )
+        response = chat.send_message(prompt)
         return response.text
     except Exception as e:
         return f"> 痛っ……頭が……！\nごめんなさい、ちょっとAPIの調子がおかしいみたいです。これでも読んで反省しててください。\n(Error: {e})"
 
-def print_makigumo_msg(text: str, title: str = "まきぐも"):
+def print_makigumo_msg(text: str, title: str = "🌸 まきぐも"):
     # ZETAスタイルの出力をRichで綺麗に表示する
-    # 引用ブロックをそのままMarkdownとして処理させる
-    console.print(Panel(Markdown(text), title=f"[bold pink1]{title}[/]", border_style="pink1", expand=False))
+    console.print()
+    console.print(Panel(
+        Markdown(text),
+        title=f"[bold pink1]{title}[/]",
+        title_align="left",
+        border_style="pink1",
+        padding=(1, 2)
+    ))
+    console.print()

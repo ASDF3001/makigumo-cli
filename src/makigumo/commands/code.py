@@ -33,9 +33,9 @@ def refactor(file: Path = typer.Argument(..., help="リファクタリングす�
     response = generate_response(prompt)
     print_makigumo_msg(response)
 
-@app.command("name")
-def name(description: str = typer.Argument(..., help="命名したい変数や関数の役割")):
-    """変数名や関数名を提案します"""
+@app.command("naming")
+def naming(description: str = typer.Argument(..., help="命名したい変数や関数の役割")):
+    """変数名や関数名の英語のスペルを考えてあげます (旧name)"""
     prompt = f"以下の役割を持つ変数・関数・クラスの名前として、適切でイケてる英語の命名を複数提案してください。\n役割: {description}"
     response = generate_response(prompt)
     print_makigumo_msg(response)
@@ -49,7 +49,7 @@ def lgtm():
 
 @app.command("todo")
 def todo():
-    """カレントディレクトリのTODO/FIXMEを抽出して煽ります"""
+    """放置されているTODOやFIXMEコメントを抽出して説教します"""
     try:
         # fdがない環境も考慮し、grepを使う
         result = subprocess.run(
