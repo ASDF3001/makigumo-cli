@@ -37,7 +37,7 @@ Python (3.9以上) がインストールされている環境で利用できま�
 システムを汚さずにCLIツールとしてインストールする一番おすすめの方法です。（あらかじめ `pipx` をインストールしておく必要があります）
 
 ```bash
-git clone https://github.com/ASDF3001/makigumo-cli.git
+git clone https://github.com/rds9dev/makigumo-cli.git
 cd makigumo-cli
 pipx install .
 ```
@@ -46,7 +46,7 @@ pipx install .
 ご自身でコードを弄りたい場合は、仮想環境を作ってインストールします。
 
 ```bash
-git clone https://github.com/ASDF3001/makigumo-cli.git
+git clone https://github.com/rds9dev/makigumo-cli.git
 cd makigumo-cli
 python3 -m venv venv
 source venv/bin/activate  # Windowsの場合は venv\Scripts\activate
@@ -57,7 +57,7 @@ pip install -e .
 Dockerコンテナ内や、使い捨てのLinux仮想環境など、システムのPython環境が壊れても構わない場合は、制限を突破して直接インストールできます。
 
 ```bash
-git clone https://github.com/ASDF3001/makigumo-cli.git
+git clone https://github.com/rds9dev/makigumo-cli.git
 cd makigumo-cli
 pip install --break-system-packages -e .
 ```
